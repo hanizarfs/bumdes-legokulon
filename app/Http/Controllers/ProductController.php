@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Http\Controllers;
+
+//import model product
+use App\Models\Product;
+
+//import return type View
+use Illuminate\View\View;
+
+//import return type redirectResponse
+use Illuminate\Http\Request;
+
+//import Http Request
+use Illuminate\Http\RedirectResponse;
+
+//import Facades Storage
+use Illuminate\Support\Facades\Storage;
+
+class ProductController extends Controller
+{
+    /**
+     * index
+     *
+     * @return void
+     */
+    public function index(): View
+    {
+        //get all products
+        $products = Product::latest()->paginate(10);
+
+        //render view with products
+        // return view('products.index', compact('products'));
+        return view('pages.admin.produk.index', compact('products'));
+    }
+
+    /**
+     * create
+     *
+     * @return View
+     */
+    public function create(): View
+    {
+        // return view('products.create');
+        return view('pages.admin.produk.create');
+    }
+
+    /**
+     * store
+     *
+     * @param  mixed $request
+     * @return RedirectResponse
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        //validate form
+        $request->validate([
+            'image'         => 'required|image|mimes:jpeg,jpg,png|max:2048',
+            'name'         => 'required|min:5',
+            'description'   => 'required|min:10',
+            'price'         => 'required|numeric',
+            'stock'         => 'required|numeric',
+            'link'          => 'required',
+        ]);
+
+        //upload image
+        $image = $request->file('image');
+        $image->storeAs('public/products', $image->hashName());
+
+        //create product
+        Product::create([
+            'image'         => $image->hashName(),
+            'name'         => $request->name,
+            'description'   => $request->description,
+            'price'         => $request->price,
+            'stock'         => $request->stock,
+            'link'         => $request->link
+        ]);
+
+        //redirect to index
+        // return redirect()->route('products.index')->with(['success' => 'Data Berhasil Disimpan!']);
+        return redirect()->route('produk.index')->with(['success' => 'Produk Berhasil Disimpan!']);
+    }
+
+    /**
+     * show
+     *
+     * @param  mixed $id
+     * @return View
+     */
+    public function show(string $id): View
+    {
+        //get product by ID
+        $product = Product::findOrFail($id);
+
+        //render view with product
+        // return view('products.show', compact('product'));
+        return view('pages.admin.produk.show', compact('product'));
+    }
+
+    /**
+     * edit
+     *
+     * @param  mixed $id
+     * @return View
+     */
+    public function edit(string $id): View
+    {
+        //get product by ID
+        $product = Product::findOrFail($id);
+
+        //render view with product
+        // return view('products.edit', compact('product'));
+        return view('pages.admin.produk.edit', compact('product'));
+    }
+
+    /**
+     * update
+     *
+     * @param  mixed $request
+     * @param  mixed $id
+     * @return RedirectResponse
+     */
+    public function update(Request $request, $id): RedirectResponse
+    {
+        //validate form
+        $request->validate([
+            'image'         => 'image|mimes:jpeg,jpg,png|max:2048',
+            'name'         => 'required|min:5',
+            'description'   => 'required|min:10',
+            'price'         => 'required|numeric',
+            'stock'         => 'required|numeric',
+            'link'          => 'required',
+        ]);
+
+        //get product by ID
+        $product = Product::findOrFail($id);
+
+        //check if image is uploaded
+        if ($request->hasFile('image')) {
+
+            //upload new image
+            $image = $request->file('image');
+            $image->storeAs('public/products', $image->hashName());
+
+            //delete old image
+            Storage::delete('public/products/' . $product->image);
+
+            //update product with new image
+            $product->update([
+                'image'         => $image->hashName(),
+                'name'         => $request->name,
+                'description'   => $request->description,
+                'price'         => $request->price,
+                'stock'         => $request->stock,
+                'link'         => $request->link
+            ]);
+        } else {
+
+            //update product without image
+            $product->update([
+                'name'         => $request->name,
+                'description'   => $request->description,
+                'price'         => $request->price,
+                'stock'         => $request->stock,
+                'link'         => $request->link
+            ]);
+        }
+
+        //redirect to index
+        // return redirect()->route('products.index')->with(['success' => 'Data Berhasil Diubah!']);
+        return redirect()->route('produk.index')->with(['success' => 'Produk Berhasil Diubah!']);
+    }
+
+    /**
+     * destroy
+     *
+     * @param  mixed $id
+     * @return RedirectResponse
+     */
+    public function destroy($id): RedirectResponse
+    {
+        //get product by ID
+        $product = Product::findOrFail($id);
+
+        //delete image
+        Storage::delete('public/products/' . $product->image);
+
+        //delete product
+        $product->delete();
+
+        //redirect to index
+        // return redirect()->route('products.index')->with(['success' => 'Data Berhasil Dihapus!']);
+        return redirect()->route('produk.index')->with(['success' => 'Produk Berhasil Dihapus!']);
+    }
+}
